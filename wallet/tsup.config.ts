@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup'
 
 export default defineConfig({
-  entry: { index: 'src/index.ts', chains: 'src/chains.ts', react: 'src/react/index.tsx', wagmi: 'src/wagmi.ts', rainbowkit: 'src/rainbowkit.ts' },
+  entry: { index: 'src/index.ts', chains: 'src/chains.ts', react: 'src/react/index.tsx', wagmi: 'src/wagmi.ts', testnets: 'src/testnets.ts', rainbowkit: 'src/rainbowkit.ts' },
   format: ['esm', 'cjs'],
   dts: true,
   clean: true,

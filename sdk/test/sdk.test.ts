@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GullyId, GullyIdError, assertClient, credentialToJSON, oidc, parseCreationOptions, parseRequestOptions } from '../src/index.js'
+import { GullyId, GullyIdError, Oriden, ORIDEN_BASE_URL, assertClient, credentialToJSON, oidc, parseCreationOptions, parseRequestOptions } from '../src/index.js'
 
 const fake = (routes: Record<string, (init: RequestInit) => { status?: number; body: unknown }>) =>
   (async (url: string | URL | Request, init?: RequestInit) => {
@@ -86,5 +86,31 @@ describe('audience binding (M-5)', () => {
     expect(() => assertClient({ client: null }, 'a')).toThrow(/session/)
     expect(() => assertClient({ client: null }, 'a', { allowGullyIdSession: true })).not.toThrow()
     expect(() => assertClient({}, 'a')).toThrow()
+  })
+})
+
+// 2026-12-20: `new Oriden()` threw "Cannot read properties of undefined (reading 'replace')"
+describe('Oriden client without a baseUrl', () => {
+  const seen: string[] = []
+  const f = (async (url: string | URL | Request) => {
+    seen.push(String(url))
+    return new Response(JSON.stringify({ methods: [] }), { status: 200 })
+  }) as typeof fetch
+  it('new Oriden() and new Oriden({}) call https://oriden.xyz', async () => {
+    expect(ORIDEN_BASE_URL).toBe('https://oriden.xyz')
+    for (const id of [new (Oriden as any)(), new (Oriden as any)({ fetch: f }), new Oriden({ baseUrl: undefined, fetch: f }), new Oriden({ baseUrl: '', fetch: f })]) {
+      expect(id).toBeInstanceOf(GullyId)
+    }
+    seen.length = 0
+    await new Oriden({ fetch: f }).methods()
+    expect(seen).toEqual(['https://oriden.xyz/v1/auth/methods'])
+  })
+  it('a given baseUrl still wins, with or without a trailing slash', async () => {
+    seen.length = 0
+    await new Oriden({ baseUrl: 'https://id.test/', fetch: f }).methods()
+    expect(seen).toEqual(['https://id.test/v1/auth/methods'])
+  })
+  it('a baseUrl that is not a string is refused in plain words', () => {
+    expect(() => new (Oriden as any)({ baseUrl: 42 })).toThrow(/baseUrl must be a URL string/)
   })
 })

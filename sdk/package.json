@@ -1,9 +1,9 @@
 {
-  "name": "@gullylabs/id",
-  "version": "0.2.0",
-  "description": "Gully ID client for web apps and servers: sign-in options, passkey and email sign-in, the shared profile, connected apps, the wallet chip, recovery, and Sign in with Gully (OIDC + PKCE) helpers.",
+  "name": "@oriden/sdk",
+  "version": "0.5.1",
+  "description": "Oriden client for web apps and servers: sign-in options, passkey and email sign-in, the shared profile, connected apps, the wallet chip, recovery, and Sign in with Oriden (OIDC + PKCE) helpers.",
   "license": "MIT",
-  "author": "Gully Labs",
+  "author": "Oriden",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -32,21 +32,28 @@
     "node": ">=20"
   },
   "keywords": [
-    "gully id",
-    "gully labs",
-    "gully chain",
+    "oriden",
     "passkey",
     "webauthn",
     "oidc",
     "openid connect",
     "pkce",
     "sign in",
-    "smart account"
+    "smart account",
+    "wallet"
   ],
-  "homepage": "https://gullyid.xyz/developers",
+  "homepage": "https://docs.oriden.xyz/developers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oridenhq/oriden-sdk.git",
+    "directory": "sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/oridenhq/oriden-sdk/issues"
+  },
   "publishConfig": {
     "access": "public",
-    "provenance": false
+    "provenance": true
   },
   "scripts": {
     "build": "tsup",
@@ -59,5 +66,8 @@
     "tsup": "8.5.1",
     "typescript": "5.9.3",
     "vitest": "4.0.8"
+  },
+  "domainSweep": {
+    "allow": []
   }
 }

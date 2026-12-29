@@ -1,6 +1,6 @@
 import type { CreateConnectorFn } from '@wagmi/core'
 import type { GullyWalletOptions } from './client'
-import { GULLY_WALLET_ICON } from './core/assets.generated'
+import { GULLY_WALLET_ICON, WALLET_NAMES } from './core/assets.generated'
 import { gullyWallet } from './wagmi'
 
 /**
@@ -9,7 +9,7 @@ import { gullyWallet } from './wagmi'
  */
 export const gullyRainbowWallet = (options: GullyWalletOptions) => () => ({
   id: 'gully-wallet',
-  name: 'Gully Wallet',
+  name: WALLET_NAMES.walletName,
   rdns: 'xyz.gullyid.wallet',
   iconUrl: GULLY_WALLET_ICON,
   iconBackground: '#05080D',

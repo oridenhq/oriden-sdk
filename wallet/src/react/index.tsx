@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { createGullyWallet, type Address, type GullyCall, type GullyCallsStatus, type GullyIntent, type GullyWallet, type GullyWalletOptions, type GullyWalletState } from '../client'
-import { GULLY_ID_MARK_PATH } from '../core/assets.generated'
+import { ORIDEN_MARK_ON_DARK, ORIDEN_MARK_ON_LIGHT, ORIDEN_MARK_SMALL_PATHS, WALLET_NAMES } from '../core/assets.generated'
 import { isUserRejection, toGullyWalletError, type GullyWalletError } from '../errors'
 
 const Ctx = createContext<GullyWallet | null>(null)
@@ -110,10 +110,12 @@ function useDark(theme: 'light' | 'dark' | 'auto') {
 
 export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`
 
-const DARK = { bg: '#05080D', line: '#22344F', text: '#FDFDFD', mark: '#00F7FC' }
-const LIGHT = { bg: '#FFFFFF', line: '#D5D9E0', text: '#0B0D12', mark: '#0096A0' }
+// the mark colours of the hosted Oriden sign-in button (oriden.xyz/sdk)
+const DARK = { bg: '#05080D', line: '#22344F', text: '#FDFDFD', mark: ORIDEN_MARK_ON_DARK }
+const LIGHT = { bg: '#FFFFFF', line: '#D5D9E0', text: '#0B0D12', mark: ORIDEN_MARK_ON_LIGHT }
 
-export function ConnectButton({ theme = 'auto', label = 'Connect Gully Wallet', className, style }: { theme?: 'light' | 'dark' | 'auto'; label?: string; className?: string; style?: CSSProperties }) {
+/** `theme`: 'auto' (default) follows the system setting, or 'dark' / 'light'. */
+export function ConnectButton({ theme = 'auto', label = `Connect ${WALLET_NAMES.walletName}`, className, style }: { theme?: 'light' | 'dark' | 'auto'; label?: string; className?: string; style?: CSSProperties }) {
   const { address, connecting, connect, disconnect, error } = useGullyWallet()
   const c = useDark(theme) ? DARK : LIGHT
   const css: CSSProperties = {
@@ -142,8 +144,9 @@ export function ConnectButton({ theme = 'auto', label = 'Connect Gully Wallet', 
       aria-label={address ? `Disconnect ${address}` : label}
       onClick={() => void (address ? disconnect() : connect())}
     >
-      <svg viewBox="0 0 418.33 491.14" width={17} height={20} aria-hidden="true" focusable="false" style={{ flex: 'none' }}>
-        <path d={GULLY_ID_MARK_PATH} fill={c.mark} />
+      <svg viewBox="0 0 64 64" width={20} height={20} aria-hidden="true" focusable="false" style={{ flex: 'none' }}>
+        <path d={ORIDEN_MARK_SMALL_PATHS[0]} fill={c.mark[0]} />
+        <path d={ORIDEN_MARK_SMALL_PATHS[1]} fill={c.mark[1]} />
       </svg>
       <span>{address ? shortAddress(address) : connecting ? 'Waiting for approval…' : label}</span>
     </button>

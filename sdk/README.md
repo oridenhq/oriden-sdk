@@ -1,131 +1,136 @@
-# @gullylabs/id
+<!-- org-header: generated; do not edit by hand -->
+<a href="https://oriden.xyz/"><img src="https://raw.githubusercontent.com/oridenhq/.github/main/profile/assets/banner-dark.png" alt="Oriden. One passkey for every app." width="100%"></a>
 
-The Gully ID client for web apps and servers. Gully ID (https://gullyid.xyz) is the one sign-in across every Gully product: passkeys, email, wallets, Solana and the familiar social choices, with one shared profile and one smart-account wallet address on every supported chain.
+<p align="center"><b>Sign in with Oriden: passkeys, email, wallets and social accounts, over standard OpenID Connect.</b></p>
+<p align="center"><a href="https://oriden.xyz/">Website</a> · <a href="https://docs.oriden.xyz/">Docs</a> · <a href="https://status.gullylabs.xyz/">Status</a> · <a href="https://t.me/oridenhq">Telegram</a> · <a href="https://github.com/oridenhq">GitHub</a></p>
+<p align="center"><code>@oriden/sdk</code> · <code>MIT</code></p>
+<!-- /org-header -->
+<!-- npm-readme: generated; do not edit by hand -->
 
-This package gives you a typed client for the Gully ID API and helpers for "Sign in with Gully" (standard OpenID Connect with PKCE). No runtime dependencies; runs in browsers, Node 20+, Bun, Deno and edge runtimes.
+## Install
 
-Developer docs: https://gullyid.xyz/developers
+```sh
+npm i @oriden/sdk
+```
+
+## Quickstart
+
+```ts
+import { oidc } from '@oriden/sdk'
+
+const cfg = {
+  issuer: process.env.ORIDEN_ISSUER,
+  clientId: 'your-client-id',
+  redirectUri: 'https://yourapp.example/callback',
+  scopes: ['openid', 'profile', 'email'],
+}
+const { url, state, verifier } = await oidc.authorizeUrl(cfg)
+// keep state and verifier, then send the user to url
+
+// on your callback page
+const tokens = await oidc.exchangeCode(cfg, code, verifier)
+```
+
+Apps sign in at oriden.xyz (issuer https://oriden.xyz/); existing passkeys keep working.
+
+## What you can do
+
+- Sign in with Oriden: OpenID Connect with PKCE
+- Passkeys, email, wallets and social sign-in in one flow
+- One wallet address on every supported chain
+- A typed client for the Oriden API, no runtime dependencies
+- Runs in browsers, Node 20+, Bun, Deno and edge runtimes
+
+Docs: [docs.oriden.xyz](https://docs.oriden.xyz/)
+
+Old names still work: `@gullylabs/id`, `GullyId`, `GullyIdError`.
+
+<!-- /npm-readme -->
+
+<details>
+<summary>Full reference</summary>
 
 ## Chains
 
-The Gully ID wallet lives on these production chains (`GULLY_ID_CHAINS`):
-
 | Chain | Id | Gas |
 |---|---|---|
-| Base | 8453 | paid by the account in ETH |
-| BNB Chain | 56 | paid in BNB |
-| Robinhood Chain | 4663 | paid in ETH |
-| Kinetiq Elysium | 99901 | paid in HYPE |
-| Ethereum | 1 | paid in ETH (higher fees) |
-| Solana | mainnet | read-only from Gully ID: balances and Receive for a linked Solana wallet; that wallet signs every Send |
+| Base | 8453 | ETH |
+| BNB Chain | 56 | BNB |
+| Robinhood Chain | 4663 | ETH |
+| Kinetiq Elysium | 99901 | HYPE |
+| Ethereum | 1 | ETH. Apps can connect; signing is Soon |
+| Solana | mainnet | read only: balances and Receive for a linked Solana wallet |
 
-The same EVM account address works on every EVM chain above.
+The same EVM address works on every EVM chain above.
 
-## 5-minute quickstart
+## Sign in with Oriden
 
-```sh
-npm install @gullylabs/id
-```
-
-1. Create an app in the Gully ID console (https://gullyid.xyz/developers/console): a **public** client for browser or mobile code (PKCE, no secret), or a **confidential** client for a server. Redirect URIs must be `https` and match exactly (`http` only for `localhost`).
-
-2. Send the user to Gully ID:
-
-```ts
-import { oidc } from '@gullylabs/id'
-
-const cfg = { issuer: 'https://gullyid.xyz', clientId: 'your-client-id', redirectUri: 'https://yourapp.example/callback' }
-const { url, state, verifier } = await oidc.authorizeUrl(cfg) // default scopes: openid email gully.account
-sessionStorage.setItem('gid', JSON.stringify({ state, verifier }))
-location.assign(url)
-```
-
-To open Gully ID on one sign-in option, pass it: `oidc.authorizeUrl(cfg, { gully_method: 'google' })`.
-
-3. On the callback, exchange the code and read the claims:
-
-```ts
-const q = new URLSearchParams(location.search)
-const { state, verifier } = JSON.parse(sessionStorage.getItem('gid')!)
-if (q.get('state') !== state) throw new Error('state mismatch')
-const tokens = await oidc.exchangeCode(cfg, q.get('code')!, verifier) // public client; a server passes its clientSecret as the 4th argument
-const claims = oidc.decodeIdToken(tokens.id_token!) // display only: verify on a backend with the issuer's JWKS
-```
+1. Create an app in the [developer console](https://oriden.xyz/developers/console): **public** for browser or mobile code (PKCE, no secret), **confidential** for a server. Redirect URIs are `https` and match exactly (`http` only for `localhost`).
+2. Send the user to `oidc.authorizeUrl(cfg)`. Add the `wallet` scope for the wallet address. To open one sign-in option: `oidc.authorizeUrl(cfg, { gully_method: 'google' })`.
+3. On the callback, check `state`, then `oidc.exchangeCode(cfg, code, verifier)` (a server passes its client secret as the 4th argument). `oidc.decodeIdToken(id_token)` is for display only: verify on a backend with the issuer's JWKS.
 
 On a backend, `oidc.fetchProfile(issuer, accessToken, { clientId })` reads the user and refuses a token issued to another app.
 
 ## Sign-in options
 
 ```ts
-import { GullyId } from '@gullylabs/id'
+import { Oriden } from '@oriden/sdk'
 
-const id = new GullyId({ baseUrl: 'https://gullyid.xyz' })
-const { line, methods } = await id.methods() // public, no token
-for (const m of methods) console.log(m.group, m.label, m.enabled ? 'on' : 'Coming soon', m.icon?.dark)
+const id = new Oriden() // calls https://oriden.xyz; pass { baseUrl } for another host
+const { methods } = await id.methods() // public, no token
+for (const m of methods) console.log(m.label, m.enabled ? 'on' : 'Coming soon')
 ```
 
-The options: Google, Apple, X, Facebook, Telegram, email, Connect wallet, Sign in with Solana and Passkey. An option whose keys are not set yet comes back with `enabled: false`: show it as "Coming soon". Draw `icon.light` / `icon.dark` as they are (official marks, unchanged).
+An option whose keys are not set comes back with `enabled: false`: show it as "Coming soon". Draw `icon.light` / `icon.dark` as they are.
 
-## The shared profile
-
-One profile per person on Gully ID: display name, bio, links, picture and the primary .gully name. Every Gully app reads and edits the same one.
+## Profile, connected apps, wallet chip
 
 ```ts
-const me = await id.profile() // Gully ID session or a first-party app token
-await id.updateProfile({ displayName: 'Maya Beats', links: ['https://x.com/mayabeats'] }) // only what changes
-await id.uploadAvatar(file) // a File or Blob (JPEG, PNG, WebP, GIF, max 5 MB); it is checked before it goes live
+const me = await id.profile()
+await id.updateProfile({ displayName: 'Maya Beats' })
+await id.uploadAvatar(file) // JPEG, PNG, WebP or GIF, max 5 MB
 const anyone = await id.publicProfile('0x1234...') // public, no token
+const { apps } = await id.connectedApps()
+await id.revokeApp({ kind: 'wallet', origin: 'https://app.example' })
+const chip = await id.walletChip() // { address, totalUsd, unpriced, unreadable }
 ```
 
-Render every text with textContent (never as HTML) and add `https://gullyid.xyz` to your CSP `img-src`. A refused change throws a `GullyIdError` whose `message` you can show as is. The default picture is an identicon (`id.identiconUrl(address)`), never letter initials.
+Render text with textContent, never as HTML, and add `https://oriden.xyz` to your CSP `img-src`.
 
-## Connected apps and the wallet chip
+## Passkeys and email
+
+The first passkey of an account opens its wallet, and only that one pays from it. More passkeys sign in; they can not pay
+yet. Tell people to keep the first one in a password manager that syncs: if it is lost, the money in the wallet can not be moved.
 
 ```ts
-const { apps, signIns } = await id.connectedApps()
-await id.revokeApp({ kind: 'wallet', origin: 'https://app.example' }) // or { kind: 'sign_in', clientId }
-const chip = await id.walletChip() // { address, totalUsd, unpriced, unreadable }; totalUsd null = nothing priced
+import { Oriden, passkeysSupported } from '@oriden/sdk'
+
+const id = new Oriden({ baseUrl: 'https://oriden.xyz' })
+if (passkeysSupported()) id.setToken((await id.signInWithPasskey()).token)
+// or: await id.emailStart(email); await id.emailVerify(email, code)
 ```
 
-## Direct client (passkeys, email, account directory)
+The SDK never sees a private key.
 
-```ts
-import { GullyId, passkeysSupported } from '@gullylabs/id'
-
-const id = new GullyId({ baseUrl: 'https://gullyid.xyz' })
-if (passkeysSupported()) {
-  const { token } = await id.signInWithPasskey()
-  id.setToken(token) // bearer token for /v1/me/* calls
-}
-// or by email: await id.emailStart(email); await id.emailVerify(email, code)
-```
-
-The SDK never sees a private key: passkeys stay in the authenticator and Gully ID keeps public keys.
-
-## No build step: the hosted scripts
-
-The same sign-in as a drop-in element, and the Gully Wallet provider, are served by Gully ID. Pin the version with its SRI hash:
+## No build step
 
 ```html
-<script src="https://gullyid.xyz/sdk/v1.10.0.js" integrity="sha384-cpKM2MarEQTLqRDtK7jbAfuVttSX+CFIgH1t7EjLSszf6VMLYVsQSYq3n9RqBeym" crossorigin="anonymous"></script>
-<gully-id-signin></gully-id-signin>
+<script src="https://oriden.xyz/sdk/v1.17.0.js" integrity="sha384-qCf84fRHG+VS6vMo/rRgN9ZMMihFuWXfkWNNDA/pMb6QT601FU3alhDTUEBJolNt" crossorigin="anonymous"></script>
+<oriden-signin></oriden-signin>
 
-<script src="https://gullyid.xyz/wallet-sdk/v1.2.0.js" integrity="sha384-3j+CDnZWyh8RcCwBdFlC6r+KDlUyrX8G8YvVolkGhUeKPiS+auUCebR+rlyP+BOU" crossorigin="anonymous"></script>
+<script src="https://oriden.xyz/wallet-sdk/v1.6.0.js" integrity="sha384-qIIDRDvZnrcPwwKmSNizaX3UrJT377lcIOpsxcN9Ens8yslrNXAWw63xrlLJDUmz" crossorigin="anonymous"></script>
 ```
 
-Every version and its hash: https://gullyid.xyz/sdk/manifest.json and https://gullyid.xyz/wallet-sdk/manifest.json. The Wallet SDK package `@gullylabs/wallet` is prepared for npm but not published yet.
+Every version and its hash: [sdk](https://oriden.xyz/sdk/manifest.json), [wallet](https://oriden.xyz/wallet-sdk/manifest.json).
 
 ## Errors
 
-Every API failure is a `GullyIdError` with `status`, `code` and `message` from the server.
+Every API failure is an `OridenError` with `status`, `code` and `message` from the server.
 
 ## Test networks
 
-`GULLY_ID_TEST_NETWORKS` lists Gully Chain Testnet (485590) and Solana devnet. The Gully ID wallet shows them only when a testnet app opened it; they are never shown on gullyid.xyz by default.
+Solana devnet is on a separate test list. The wallet shows it only when a test app opens it.
 
-## Links
+API reference: [docs.oriden.xyz/api](https://docs.oriden.xyz/api). MIT.
 
-- Developer docs: https://gullyid.xyz/developers
-- API reference: https://gullyid.xyz/developers/api
-
-MIT. Built and run by [Gully Labs](https://gullylabs.xyz).
+</details>

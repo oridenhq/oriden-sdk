@@ -84,7 +84,7 @@ describe('chains', () => {
   it('production list = Base, BNB, Robinhood, Elysium, Ethereum, Solana; no test network in it', () => {
     expect(GULLY_ID_CHAINS.map((c) => c.id)).toEqual([8453, 56, 4663, 99901, 1, 'solana'])
     expect(GULLY_ID_CHAINS.some((c) => c.name.toLowerCase().includes('test') || (c.family === 'solana' && c.cluster !== 'mainnet-beta'))).toBe(false)
-    expect(GULLY_ID_TEST_NETWORKS.map((c) => c.id)).toEqual([485590, 'solana'])
+    expect(GULLY_ID_TEST_NETWORKS.map((c) => c.id)).toEqual(['solana']) // Gully Chain Testnet 485590 retired (Morion relaunch)
     expect(gullyIdChain(99901)?.native.symbol).toBe('HYPE')
     expect(gullyIdChain(485590)).toBeUndefined()
   })

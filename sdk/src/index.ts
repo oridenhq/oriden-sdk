@@ -1,12 +1,12 @@
 /**
- * @gullylabs/id : the Gully ID client for web apps. No dependencies; uses fetch and the WebAuthn browser API.
+ * @oriden/sdk : the Oriden client for web apps. No dependencies; uses fetch and the WebAuthn browser API.
  *
- *   const id = new GullyId({ baseUrl: 'https://gullyid.xyz' })
+ *   const id = new Oriden() // https://oriden.xyz; pass { baseUrl } for another host
  *   const { token, user } = await id.signInWithPasskey()          // or id.emailStart(email) + id.emailVerify(email, code)
  *   id.setToken(token)                                            // bearer token for /v1/me/* calls
  *
- * The SDK never sees a private key: passkeys stay in the authenticator, Gully ID keeps public keys. To SIGN for the
- * user's smart account the app uses the passkey directly (a WebAuthn validator on the account); Gully ID only tells it
+ * The SDK never sees a private key: passkeys stay in the authenticator, Oriden keeps public keys. To SIGN for the
+ * user's smart account the app uses the passkey directly (a WebAuthn validator on the account); Oriden only tells it
  * which account and public key belong to a credential (`lookupPasskey`).
  *
  * "Sign in with Gully" (OIDC) for a product with its own backend: `oidc.authorizeUrl` + `oidc.exchangeCode` (PKCE).
@@ -17,13 +17,16 @@ export type { GullyIdChain, GullyIdEvmChain, GullyIdSolanaChain } from './chains
 
 /** The hosted browser SDK and Wallet SDK this package was released with (pinned URLs; SRI in README and the manifests). */
 export const HOSTED = {
-  sdk: { version: '1.10.0', url: 'https://gullyid.xyz/sdk/v1.10.0.js', manifest: 'https://gullyid.xyz/sdk/manifest.json' },
-  walletSdk: { version: '1.2.0', url: 'https://gullyid.xyz/wallet-sdk/v1.2.0.js', manifest: 'https://gullyid.xyz/wallet-sdk/manifest.json' },
+  sdk: { version: '1.17.0', url: 'https://oriden.xyz/sdk/v1.17.0.js', manifest: 'https://oriden.xyz/sdk/manifest.json' },
+  walletSdk: { version: '1.6.0', url: 'https://oriden.xyz/wallet-sdk/v1.6.0.js', manifest: 'https://oriden.xyz/wallet-sdk/manifest.json' },
 } as const
 
+/** Where Oriden answers. The client uses it when no `baseUrl` is given. */
+export const ORIDEN_BASE_URL = 'https://oriden.xyz'
+
 export interface GullyIdOptions {
-  /** https://gullyid.xyz */
-  baseUrl: string
+  /** default https://oriden.xyz (ORIDEN_BASE_URL) */
+  baseUrl?: string
   /** existing session token (gid_...) */
   token?: string
   fetch?: typeof fetch
@@ -84,8 +87,14 @@ export interface Discovery {
   issuer: string | null
   api: string
   webauthn: { rpId: string; rpName: string; acceptedRpIds?: string[] }
-  /** the account home chain the server signs on for passkey accounts */
-  chain: { id: number; rpcUrl: string; rpcUrls?: string[] }
+  /**
+   * A live chain the account is read on and its keyless Railhaus route (Base 8453 by default). Since 2026-12-18 this is
+   * never the deleted testnet 485590. `accountChains`: every chain where the same account address
+   * exists (deployed lazily, chain by chain).
+   */
+  chain: { id: number; rpcUrl: string; rpcUrls?: string[]; accountChains?: number[] }
+  /** the id the server keys accounts by in its own records (485590, a namespace only: never an RPC target) */
+  accountNamespace?: number
   accounts: { kind: string; entryPoint: string; contracts: Record<string, string> }
   recovery: { enabled: boolean; delayHours: number; emailMinAgeHours: number }
   socialProviders: string[]
@@ -107,7 +116,7 @@ export interface SignInMethod {
   /** the button text, e.g. "Continue with Google" */
   label: string
   hint?: string
-  /** false = show it as "Coming soon" (its keys are not set on Gully ID yet), never hide it silently */
+  /** false = show it as "Coming soon" (its keys are not set on Oriden yet), never hide it silently */
   enabled: boolean
   /** the official mark, light and dark ground (older field; prefer `icon`) */
   mark?: { light: string; dark: string }
@@ -115,7 +124,7 @@ export interface SignInMethod {
   icon?: { id: string; kind: 'button' | 'mark'; size: [number, number]; tile: number; light: string; dark: string }
 }
 export interface SignInMethods {
-  /** "Your account is a Gully ID: works across kre8, Swoop, Pay and more." */
+  /** "One Oriden account for kre8, Swoop, Tendra and more." */
   line: string
   methods: SignInMethod[]
 }
@@ -132,7 +141,7 @@ export interface ProfileLink {
 }
 export interface PublicProfile {
   address: string
-  /** false when the address is not a Gully ID profile wallet (then only the .gully name and identicon are filled) */
+  /** false when the address is not a Oriden profile wallet (then only the .gully name and identicon are filled) */
   gullyId: boolean
   /** what to show: displayName, else gullyName, else the short address */
   name: string
@@ -152,7 +161,7 @@ export interface Profile extends PublicProfile {
   upload: { status: 'live' | 'checking' | 'none'; url?: string | null }
   avatarChoice: 'auto' | 'upload' | 'name' | 'identicon'
   limits: { displayName: number; bio: number; bioLines: number; links: number; linkUrl: number; linkLabel: number }
-  /** where the person claims a .gully name (a wallet transaction on gullyid.xyz) */
+  /** where the person claims a .gully name (a wallet transaction on oriden.xyz) */
   nameUrl: string
 }
 /** Send only the fields that change. `null` or `""` clears displayName / bio; `[]` or `null` clears links. */
@@ -167,7 +176,7 @@ export interface ProfilePatch {
 
 export interface AppIcon {
   url: string
-  /** true = the app's official kit icon; false = the Gully ID mark as a fallback */
+  /** true = the app's official kit icon; false = the Oriden mark as a fallback */
   official: boolean
   alt: string
 }
@@ -207,9 +216,9 @@ export interface PendingRemoval {
   userOpHash: string | null
 }
 export interface ConnectedApps {
-  /** apps connected to the Gully ID wallet (they may ask the wallet to sign) */
+  /** apps connected to the Oriden wallet (they may ask the wallet to sign) */
   apps: ConnectedWalletApp[]
-  /** apps the person signed in to with Gully ID (OIDC consent) */
+  /** apps the person signed in to with Oriden (OIDC consent) */
   signIns: ConnectedSignInApp[]
   uninstalls: PendingRemoval[]
   pendingOnChain: number
@@ -221,7 +230,7 @@ export type RevokeAppRequest = { kind: 'wallet'; origin: string } | { kind: 'sig
 
 // ---------- the wallet chip (GET /v1/wallet/chip) ----------
 
-/** The USD total of the person's own Gully ID wallet on the production chains. No asset list. */
+/** The USD total of the person's own Oriden wallet on the production chains. No asset list. */
 export interface WalletChip {
   address: string
   /** null when nothing in the wallet could be priced: show "unpriced", never $0 */
@@ -317,8 +326,10 @@ export class GullyId {
   private readonly sessionKind: 'web' | 'app'
   private readonly clientLabel: string | undefined
 
-  constructor(o: GullyIdOptions) {
-    this.base = o.baseUrl.replace(/\/$/, '')
+  constructor(o: GullyIdOptions = {}) {
+    const baseUrl = o.baseUrl || ORIDEN_BASE_URL
+    if (typeof baseUrl !== 'string') throw new TypeError('Oriden: baseUrl must be a URL string, for example https://oriden.xyz')
+    this.base = baseUrl.replace(/\/$/, '')
     this.token = o.token
     this.f = o.fetch ?? fetch.bind(globalThis)
     this.sessionKind = o.sessionKind ?? 'web'
@@ -362,9 +373,9 @@ export class GullyId {
     return this.request<SignInMethods>('GET', '/v1/auth/methods')
   }
 
-  // --- the shared profile (one profile on Gully ID, every app reads and edits the same one) ---
+  // --- the shared profile (one profile on Oriden, every app reads and edits the same one) ---
 
-  /** The signed-in person's profile. Needs a Gully ID session or a first-party Gully app token. */
+  /** The signed-in person's profile. Needs a Oriden session or a first-party Gully app token. */
   profile() {
     return this.request<Profile>('GET', '/v1/me/profile')
   }
@@ -392,7 +403,7 @@ export class GullyId {
 
   // --- connected apps ---
 
-  /** Apps connected to the wallet and apps the person signed in to. Needs a Gully ID session token (`gid_`). */
+  /** Apps connected to the wallet and apps the person signed in to. Needs a Oriden session token (`gid_`). */
   connectedApps() {
     return this.request<ConnectedApps>('GET', '/v1/me/connected-apps')
   }
@@ -403,7 +414,7 @@ export class GullyId {
 
   // --- wallet chip ---
 
-  /** The USD total of the person's Gully ID wallet (production chains), for a header chip. */
+  /** The USD total of the person's Oriden wallet (production chains), for a header chip. */
   walletChip() {
     return this.request<WalletChip>('GET', '/v1/wallet/chip')
   }
@@ -430,7 +441,7 @@ export class GullyId {
     return r
   }
 
-  /** Create a passkey. Signed out: a new Gully ID + account (root passkey). Signed in: an extra device for the user's account. */
+  /** Create a passkey. Signed out: a new Oriden + account (root passkey). Signed in: an extra device for the user's account. */
   async createPasskey(label = 'Passkey'): Promise<RegistrationResult> {
     const o = await this.request<{ options: AnyJson }>('POST', '/v1/passkeys/registration/options', { label })
     const cred = await navigator.credentials.create({ publicKey: parseCreationOptions(o.options) })
@@ -490,21 +501,23 @@ export class GullyId {
 
   // --- recovery ---
 
-  /** Step 1 of turning on Gully recovery: what to install on chain (send `calls` as one user operation with a passkey). */
+  /** @deprecated Account recovery can not be turned on (since 2026-12-29): the server answers 403 `recovery_closed`. */
   guardianInstall(account: string) {
     return this.request<GuardianInstall>('GET', `/v1/recovery/guardian?account=${account}`)
   }
-  /** Step 2: after the install landed. */
+  /** @deprecated Account recovery can not be turned on (since 2026-12-29): the server answers 403 `recovery_closed`. */
   guardianConfirm(account: string) {
     return this.request<{ account: string; guardian: string; enabled: true }>('POST', '/v1/recovery/guardian/confirm', { account })
   }
+  /** @deprecated Account recovery is closed (since 2026-12-29): the server answers 403 `recovery_closed`. */
   recoveryStart(email: string) {
     return this.request<{ sent: true }>('POST', '/v1/recovery/start', { email })
   }
+  /** @deprecated Account recovery is closed (since 2026-12-29): the server answers 403 `recovery_closed`. */
   recoveryVerify(email: string, code: string) {
     return this.request<{ ticket: string; accounts: string[]; registration: { challengeId: string; options: AnyJson }; delayHours: number }>('POST', '/v1/recovery/verify', { email, code })
   }
-  /** Creates the new passkey on this device and files the delayed recovery. */
+  /** @deprecated Account recovery is closed (since 2026-12-29): the server answers 403 `recovery_closed`. */
   async recoveryRequest(v: { ticket: string; registration: { options: AnyJson } }, account: string, label = 'Recovered device') {
     const cred = await navigator.credentials.create({ publicKey: parseCreationOptions(v.registration.options) })
     if (!cred) throw new GullyIdError(0, 'cancelled', 'No passkey was created.')
@@ -526,7 +539,7 @@ export class GullyId {
 // ---------- Sign in with Gully (OIDC authorization code + PKCE, for products with a backend or a public client) ----------
 
 export interface OidcConfig {
-  /** https://gullyid.xyz (Hydra's public URL = the issuer) */
+  /** the issuer URL (unchanged by the rename, so existing passkeys keep working) */
   issuer: string
   clientId: string
   redirectUri: string
@@ -575,9 +588,9 @@ export const oidc = {
   },
   userinfoUrl: (issuer: string) => `${issuer.replace(/\/$/, '')}/userinfo`,
   /**
-   * Backend: who is this token's user? Calls `/v1/profile?client_id=<yours>`, so Gully ID itself refuses a token that
+   * Backend: who is this token's user? Calls `/v1/profile?client_id=<yours>`, so Oriden itself refuses a token that
    * was issued to another app (401 `audience_mismatch`), then checks `client` again here.
-   * `allowGullyIdSession`: also accept direct Gully ID sessions (`gid_` tokens, SDK passkey mode; `client` is null).
+   * `allowGullyIdSession`: also accept direct Oriden sessions (`gid_` tokens, SDK passkey mode; `client` is null).
    */
   async fetchProfile(issuer: string, accessToken: string, o: { clientId: string; allowGullyIdSession?: boolean; fetch?: typeof fetch }): Promise<AnyJson> {
     if (!o?.clientId) throw new GullyIdError(0, 'config', 'fetchProfile needs your clientId')
@@ -592,11 +605,15 @@ export const oidc = {
 
 /**
  * Throws 401 `audience_mismatch` unless a `/v1/profile` answer belongs to `clientId`. `client` is null for direct
- * Gully ID sessions: refused unless `allowGullyIdSession` (you deliberately support SDK passkey mode).
+ * Oriden sessions: refused unless `allowGullyIdSession` (you deliberately support SDK passkey mode).
  */
 export function assertClient(profile: { client?: unknown }, clientId: string, o: { allowGullyIdSession?: boolean } = {}): void {
   const c = profile?.client ?? null
   if (c === clientId) return
   if (c === null && o.allowGullyIdSession) return
-  throw new GullyIdError(401, 'audience_mismatch', c === null ? 'This is a Gully ID session token, not a token issued to this app.' : 'This token was issued to another app.', { client: c as never })
+  throw new GullyIdError(401, 'audience_mismatch', c === null ? 'This is a Oriden session token, not a token issued to this app.' : 'This token was issued to another app.', { client: c as never })
 }
+
+/** The current names: `Oriden` and `OridenError` are the same classes as GullyId and GullyIdError,
+ *  which stay as silent aliases so no app breaks. */
+export { GullyId as Oriden, GullyIdError as OridenError }

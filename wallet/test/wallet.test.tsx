@@ -2,13 +2,14 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createGullyWallet, GullyWalletError, gullyChainTestnet, isUserRejection, toGullyWalletError } from '../src/index'
+import { base, bnb, createGullyWallet, GullyWalletError, isUserRejection, toGullyWalletError } from '../src/index'
 import { ConnectButton, GullyProvider, useSendCalls } from '../src/react/index'
 import { gullyWallet } from '../src/wagmi'
+import { ORIDEN_MARK_ON_LIGHT, ORIDEN_MARK_SMALL_PATHS, WALLET_NAMES } from '../src/core/assets.generated'
 import { gullyRainbowWallet } from '../src/rainbowkit'
 
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
-const ISSUER = 'https://gullyid.xyz'
+const ISSUER = 'https://oriden.xyz'
 const ACCOUNT = '0x5555555555555555555555555555555555555555'
 
 /** a stand-in for the gullyid.xyz window: answers each request with `answer(method, params)` */
@@ -65,7 +66,8 @@ describe('createGullyWallet', () => {
     w.subscribe((s) => states.push(s.address))
     expect(await w.connect()).toBe(ACCOUNT)
     expect(open).toHaveBeenCalledTimes(1)
-    expect(w.getState()).toMatchObject({ address: ACCOUNT, chainId: 485590, connected: true })
+    // no chain picked: the provider starts on Base, like the hosted SDK 1.5.0
+    expect(w.getState()).toMatchObject({ address: ACCOUNT, chainId: 8453, connected: true })
     expect(states).toContain(ACCOUNT)
   })
 
@@ -88,16 +90,24 @@ describe('createGullyWallet', () => {
 
   it('refuses chains the embedded provider cannot sign on, with a stable code', async () => {
     const w = createGullyWallet({ appName: 'T' })
-    await expect(w.switchChain(8453)).rejects.toMatchObject({ gullyCode: 'UNSUPPORTED_CHAIN', code: 4902 })
+    await expect(w.switchChain(485590)).rejects.toMatchObject({ gullyCode: 'UNSUPPORTED_CHAIN', code: 4902 })
+    await expect(w.switchChain(485590)).rejects.toThrow(/^Oriden Wallet /)
     await expect(w.switchChain(6714)).rejects.toBeInstanceOf(GullyWalletError)
-    await expect(w.switchChain(gullyChainTestnet.id)).resolves.toBeUndefined()
+    await expect(w.switchChain(56)).resolves.toBeUndefined()
+    expect(w.getState().chainId).toBe(56)
+  })
+
+  it('the provider itself refuses the retired chain 485590 with 4902, like the hosted SDK', async () => {
+    const p = createGullyWallet({ appName: 'T' }).getProvider()
+    await expect(p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x768d6' }] })).rejects.toMatchObject({ code: 4902 })
+    expect(await p.request({ method: 'eth_chainId' })).toBe('0x2105')
   })
 
   it('hex-encodes personal_sign and needs a connection', async () => {
     const { seen } = stubPopup((m) => (m === 'eth_requestAccounts' ? connectAnswer(m) : '0xsig'))
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"connected":true,"accounts":["' + ACCOUNT + '"]}')))
     const w = createGullyWallet({ appName: 'T' })
-    await expect(w.signMessage('hi')).rejects.toMatchObject({ gullyCode: 'NOT_CONNECTED' })
+    await expect(w.signMessage('hi')).rejects.toMatchObject({ gullyCode: 'NOT_CONNECTED', message: 'Connect Oriden Wallet first.' })
     await w.connect()
     expect(await w.signMessage('hi')).toBe('0xsig')
     expect(seen.at(-1)).toEqual({ method: 'personal_sign', params: ['0x6869', ACCOUNT] })
@@ -139,20 +149,22 @@ describe('errors', () => {
 })
 
 describe('wagmi connector', () => {
-  const makeConfig = () => ({ chains: [gullyChainTestnet], emitter: { emit: vi.fn() } })
+  const makeConfig = () => ({ chains: [base, bnb], emitter: { emit: vi.fn() } })
   it('has the EIP-6963 identity and answers both connect shapes', async () => {
     stubPopup(connectAnswer)
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"connected":true,"accounts":["' + ACCOUNT + '"]}')))
     const c: any = (gullyWallet({ appName: 'T' }) as any)(makeConfig())
-    expect(c).toMatchObject({ id: 'xyz.gullyid.wallet', rdns: 'xyz.gullyid.wallet', type: 'injected' })
-    expect(await c.connect()).toEqual({ accounts: [ACCOUNT], chainId: 485590 })
+    expect(c).toMatchObject({ id: 'xyz.gullyid.wallet', rdns: 'xyz.gullyid.wallet', type: 'injected', name: 'Oriden Wallet' })
+    expect(await c.connect()).toEqual({ accounts: [ACCOUNT], chainId: 8453 })
     expect((await c.connect({ withCapabilities: true })).accounts[0].address).toBe(ACCOUNT)
-    await expect(c.switchChain({ chainId: 8453 })).rejects.toMatchObject({ gullyCode: 'UNSUPPORTED_CHAIN' })
+    await expect(c.switchChain({ chainId: 485590 })).rejects.toMatchObject({ gullyCode: 'UNSUPPORTED_CHAIN', code: 4902 })
+    expect(await c.switchChain({ chainId: 56 })).toBe(bnb)
   })
   it('RainbowKit entry merges the wallet details', () => {
     const entry = gullyRainbowWallet({ appName: 'T' })()
     const c: any = (entry.createConnector({ rkDetails: { id: 'gully-wallet' } }) as any)(makeConfig())
     expect(entry.installed).toBe(true)
+    expect(entry.name).toBe(WALLET_NAMES.walletName)
     expect(c.rkDetails.id).toBe('gully-wallet')
     expect(c.rdns).toBe('xyz.gullyid.wallet')
   })
@@ -168,7 +180,11 @@ describe('React', () => {
     await act(async () => root.render(<GullyProvider appName="T"><ConnectButton theme="light" /></GullyProvider>))
     const b = el.querySelector('button')!
     expect(b.style.minHeight).toBe('44px')
-    expect(el.querySelector('svg path')!.getAttribute('d')!.length).toBeGreaterThan(1000)
+    expect(b.textContent).toBe('Connect Oriden Wallet')
+    // the official small Oriden mark (ring + keyhole) in the light kit fills
+    const paths = [...el.querySelectorAll('svg path')]
+    expect(paths.map((p) => p.getAttribute('d'))).toEqual([...ORIDEN_MARK_SMALL_PATHS])
+    expect(paths.map((p) => p.getAttribute('fill'))).toEqual([...ORIDEN_MARK_ON_LIGHT])
     await act(async () => {
       b.click()
       await new Promise((r) => setTimeout(r, 30))
@@ -179,7 +195,7 @@ describe('React', () => {
 
   it('useSendCalls goes approving -> pending -> success', async () => {
     stubPopup((m) => (m === 'eth_requestAccounts' ? connectAnswer(m) : { id: '0xabc' }))
-    vi.stubGlobal('fetch', vi.fn(async (u: string) => (String(u).includes('/v1/wallet/calls/') ? new Response(JSON.stringify({ id: '0xabc', chainId: 485590, status: 'success' })) : new Response('{"connected":true,"accounts":["' + ACCOUNT + '"]}'))))
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => (String(u).includes('/v1/wallet/calls/') ? new Response(JSON.stringify({ id: '0xabc', chainId: 8453, status: 'success' })) : new Response('{"connected":true,"accounts":["' + ACCOUNT + '"]}'))))
     const w = createGullyWallet({ appName: 'T' })
     await w.connect()
     let api: ReturnType<typeof useSendCalls>

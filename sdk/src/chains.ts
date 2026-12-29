@@ -1,11 +1,11 @@
 /**
- * The chains a Gully ID wallet lives on in production (gullyid.xyz shows these to everyone).
+ * The chains a Oriden wallet lives on in production (oriden.xyz shows these to everyone).
  *
- * One smart-account address on every EVM chain below (canonical Kernel 3.3 stack). Solana is read-only from Gully ID:
- * balances and Receive for the user's linked Solana wallet, and Send signed by that wallet itself (Gully ID holds no
+ * One smart-account address on every EVM chain below (canonical Kernel 3.3 stack). Solana is read-only from Oriden:
+ * balances and Receive for the user's linked Solana wallet, and Send signed by that wallet itself (Oriden holds no
  * Solana key).
  *
- * Test networks (Gully Chain Testnet 485590, Solana devnet) are not listed here: the Gully ID wallet shows them only when a
+ * Test networks (Solana devnet) are not listed here: the Oriden wallet shows them only when a
  * testnet app opened it. They are in `GULLY_ID_TEST_NETWORKS` for developers who build against them.
  */
 export interface GullyIdEvmChain {
@@ -15,7 +15,7 @@ export interface GullyIdEvmChain {
   name: string
   native: { symbol: string; decimals: 18 }
   explorer: string
-  /** read and send from the Gully ID wallet app (gullyid.xyz); the account pays gas in the native coin */
+  /** read and send from the Oriden wallet app (oriden.xyz); the account pays gas in the native coin */
   gas: 'user-pays' | 'sponsored'
   /** one line on what differs on this chain, or null */
   note: string | null
@@ -48,16 +48,15 @@ export const GULLY_ID_CHAINS: readonly GullyIdChain[] = [
     native: { symbol: 'SOL', decimals: 9 },
     explorer: 'https://solscan.io',
     readOnly: true,
-    note: 'Read-only from Gully ID: balances and Receive for a linked Solana wallet; that wallet signs every Send.',
+    note: 'Read-only from Oriden: balances and Receive for a linked Solana wallet; that wallet signs every Send.',
   },
 ] as const
 
 /**
- * Test networks. The Gully ID wallet shows them only in a tab a testnet app opened (for example testnet.kre8.fun or
- * app.gullychain.xyz). Never shown on gullyid.xyz by default.
+ * Test networks. The Oriden wallet shows them only in a tab a testnet app opened (for example testnet.kre8.fun or
+ * a Morion testnet app). Never shown on oriden.xyz by default.
  */
 export const GULLY_ID_TEST_NETWORKS: readonly GullyIdChain[] = [
-  { family: 'evm', id: 485590, key: 'gullychain-testnet', name: 'Gully Chain Testnet', native: { symbol: 'ETH', decimals: 18 }, explorer: 'https://testnet.gullyscan.xyz', gas: 'sponsored', note: 'Test network: only for testnet apps.' },
   {
     family: 'solana',
     id: 'solana',

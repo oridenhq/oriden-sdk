@@ -1,5 +1,5 @@
-import { embeddedChains, gullyChainTestnet, gullyRpcUrl, isEmbeddedChain } from './chains'
-import { GULLY_WALLET_ICON } from './core/assets.generated'
+import { embeddedChains, isEmbeddedChain } from './chains'
+import { GULLY_WALLET_ICON, WALLET_NAMES, WALLET_SDK_CHAINS } from './core/assets.generated'
 import { gullyWalletFactory } from './core/gully-wallet.generated.js'
 import { GullyWalletError, toGullyWalletError } from './errors'
 
@@ -19,8 +19,10 @@ export interface GullyWalletOptions {
   appIcon?: string
   /** announce through EIP-6963 and define window.gully (default true) */
   announce?: boolean
-  /** Gully ID origin; only change this for a staging server */
+  /** Oriden origin; only change this for a staging server */
   issuer?: string
+  /** test networks, opt-in: import { solanaTestnets } from '@oriden/wallet/testnets'. The main entry is mainnet only. */
+  testnets?: readonly string[]
 }
 
 export interface GullyWalletState {
@@ -76,21 +78,19 @@ export function createGullyWallet(options: GullyWalletOptions): GullyWallet {
   const load = () => {
     if (sdk) return sdk
     const root = browser()
-    if (!root) throw new GullyWalletError('NO_BROWSER', 'Gully Wallet needs a browser. Call it from a client component or an event handler.')
+    if (!root) throw new GullyWalletError('NO_BROWSER', `${WALLET_NAMES.walletName} needs a browser. Call it from a client component or an event handler.`)
     // one wallet per page: reuse the hosted script if the page also loads wallet.js
     const hosted = root.GullyWallet
     sdk =
       hosted ??
       gullyWalletFactory(root, {
-        issuer: options.issuer ?? 'https://gullyid.xyz',
-        chains: embeddedChains.map((c) => ({
-          id: c.id,
-          name: c.name,
-          rpcUrl: gullyRpcUrl(c.id),
-          explorerUrl: c.blockExplorers.default.url,
-          stables: [{ address: '0x65ba03c6fa90ed549f465d4c8f2e784d6eeb7e76', symbol: 'USDC.e', decimals: 6 }],
-        })),
+        issuer: options.issuer ?? 'https://oriden.xyz',
+        // the hosted wallet.js rows, unchanged
+        chains: JSON.parse(JSON.stringify(WALLET_SDK_CHAINS)),
+        ...(options.testnets?.length ? { solanaTestnets: options.testnets.filter((c) => typeof c === 'string' && c.startsWith('solana:')) } : {}),
         icon: GULLY_WALLET_ICON,
+        // the registry names (the core reads them from SDK 1.6.0 on)
+        ...WALLET_NAMES,
       })
     if (!hosted && options.announce !== false) {
       root.GullyWallet = sdk
@@ -171,17 +171,17 @@ export function createGullyWallet(options: GullyWalletOptions): GullyWallet {
     },
     async switchChain(chainId) {
       if (!isEmbeddedChain(chainId))
-        throw new GullyWalletError('UNSUPPORTED_CHAIN', `Gully Wallet can sign on ${gullyChainTestnet.name} (${gullyChainTestnet.id}) from an app today, not on chain ${chainId}.`)
+        throw new GullyWalletError('UNSUPPORTED_CHAIN', `${WALLET_NAMES.walletName} does not support chain ${chainId}. From an app it offers ${embeddedChains.map((c) => `${c.name} (${c.id})`).join(', ')}.`)
       await rpc('wallet_switchEthereumChain', [{ chainId: `0x${chainId.toString(16)}` }])
     },
     signMessage(message) {
       const address = readState().address
-      if (!address) return Promise.reject(new GullyWalletError('NOT_CONNECTED', 'Connect Gully Wallet first.'))
+      if (!address) return Promise.reject(new GullyWalletError('NOT_CONNECTED', `Connect ${WALLET_NAMES.walletName} first.`))
       return rpc<Hex>('personal_sign', [utf8Hex(message), address])
     },
     signTypedData(typedData) {
       const address = readState().address
-      if (!address) return Promise.reject(new GullyWalletError('NOT_CONNECTED', 'Connect Gully Wallet first.'))
+      if (!address) return Promise.reject(new GullyWalletError('NOT_CONNECTED', `Connect ${WALLET_NAMES.walletName} first.`))
       return rpc<Hex>('eth_signTypedData_v4', [address, typeof typedData === 'string' ? typedData : JSON.stringify(typedData, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))])
     },
     sendTransaction(tx) {

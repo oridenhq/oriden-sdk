@@ -1,0 +1,104 @@
+{
+  "name": "@oriden/authjs",
+  "version": "0.1.2",
+  "description": "Oriden sign-in for Auth.js (NextAuth.js v5, @auth/core): an OpenID Connect provider with PKCE, state and nonce, and the Oriden claims (wallet, sign-in method) typed.",
+  "license": "MIT",
+  "author": "Oriden",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "oriden",
+    "auth.js",
+    "authjs",
+    "next-auth",
+    "nextauth",
+    "oidc",
+    "openid connect",
+    "pkce",
+    "passkey",
+    "sign in"
+  ],
+  "homepage": "https://oriden.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oridenhq/oriden-sdk.git",
+    "directory": "authjs"
+  },
+  "bugs": {
+    "url": "https://github.com/oridenhq/oriden-sdk/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@auth/core": ">=0.37.0 <1"
+  },
+  "devDependencies": {
+    "@auth/core": "0.41.3",
+    "@types/node": "22.19.5",
+    "jose": "6.3.1",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "4.0.8"
+  },
+  "domainSweep": {
+    "allow": [
+      {
+        "file": "dist/index.js",
+        "text": "var ORIDEN_LEGACY_ISSUER = \"https://gullyid.xyz/\";",
+        "use": "oidc-issuer",
+        "reason": "the earlier OIDC issuer, for apps that must keep it; it keeps answering"
+      },
+      {
+        "file": "dist/index.cjs",
+        "text": "var ORIDEN_LEGACY_ISSUER = \"https://gullyid.xyz/\";",
+        "use": "oidc-issuer",
+        "reason": "the earlier OIDC issuer, for apps that must keep it; it keeps answering"
+      },
+      {
+        "file": "dist/index.d.ts",
+        "text": "declare const ORIDEN_LEGACY_ISSUER = \"https://gullyid.xyz/\";",
+        "use": "oidc-issuer",
+        "reason": "the earlier OIDC issuer, for apps that must keep it; it keeps answering"
+      },
+      {
+        "file": "dist/index.d.cts",
+        "text": "declare const ORIDEN_LEGACY_ISSUER = \"https://gullyid.xyz/\";",
+        "use": "oidc-issuer",
+        "reason": "the earlier OIDC issuer, for apps that must keep it; it keeps answering"
+      }
+    ]
+  }
+}

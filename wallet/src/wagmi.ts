@@ -1,5 +1,6 @@
 import type { CreateConnectorFn } from '@wagmi/core'
 import { embeddedChains, isEmbeddedChain } from './chains'
+import { WALLET_NAMES } from './core/assets.generated'
 import { createGullyWallet, type GullyWallet, type GullyWalletOptions } from './client'
 import { GULLY_WALLET_ICON } from './core/assets.generated'
 import { GullyWalletError, toGullyWalletError } from './errors'
@@ -7,7 +8,7 @@ import { GullyWalletError, toGullyWalletError } from './errors'
 const RDNS = 'xyz.gullyid.wallet'
 
 /**
- * wagmi connector (wagmi 2 and 3). It carries the EIP-6963 rdns, so wagmi does not list Gully Wallet twice.
+ * wagmi connector (wagmi 2 and 3). It carries the EIP-6963 rdns, so wagmi does not list the wallet twice.
  * `type` is 'injected' because ConnectKit and RainbowKit treat browser wallets by that type.
  */
 export function gullyWallet(options: GullyWalletOptions & { wallet?: GullyWallet }): CreateConnectorFn {
@@ -40,11 +41,11 @@ export function gullyWallet(options: GullyWalletOptions & { wallet?: GullyWallet
       p.on('chainChanged', onChain)
       p.on('disconnect', onGone)
     }
-    const chainIdNow = () => wallet.getState().chainId ?? embeddedChains[0].id
+    const chainIdNow = () => wallet.getState().chainId ?? embeddedChains[0]!.id
 
     return {
       id: RDNS,
-      name: 'Gully Wallet',
+      name: WALLET_NAMES.walletName,
       type: 'injected',
       rdns: RDNS,
       icon: GULLY_WALLET_ICON,
@@ -52,7 +53,7 @@ export function gullyWallet(options: GullyWalletOptions & { wallet?: GullyWallet
       async connect(params: { chainId?: number; isReconnecting?: boolean; withCapabilities?: boolean } = {}) {
         try {
           const address = params.isReconnecting ? wallet.getState().address : await wallet.connect()
-          if (!address) throw new GullyWalletError('NOT_CONNECTED', 'Gully Wallet is not connected.')
+          if (!address) throw new GullyWalletError('NOT_CONNECTED', `${WALLET_NAMES.walletName} is not connected.`)
           attach()
           if (params.chainId && params.chainId !== chainIdNow()) await wallet.switchChain(params.chainId)
           return { accounts: params.withCapabilities ? [{ address, capabilities: {} }] : [address], chainId: chainIdNow() }
@@ -78,7 +79,7 @@ export function gullyWallet(options: GullyWalletOptions & { wallet?: GullyWallet
         return typeof window !== 'undefined' && !!wallet.getState().address
       },
       async switchChain({ chainId }: { chainId: number }) {
-        if (!isEmbeddedChain(chainId)) throw new GullyWalletError('UNSUPPORTED_CHAIN', `Gully Wallet signs on chain ${embeddedChains[0].id} from an app today, not ${chainId}.`)
+        if (!isEmbeddedChain(chainId)) throw new GullyWalletError('UNSUPPORTED_CHAIN', `${WALLET_NAMES.walletName} does not support chain ${chainId}. From an app it offers ${embeddedChains.map((c) => c.id).join(', ')}.`)
         const chain = config.chains.find((c: { id: number }) => c.id === chainId)
         if (!chain) throw new GullyWalletError('UNSUPPORTED_CHAIN', `Chain ${chainId} is not in your wagmi config.`)
         await wallet.switchChain(chainId)
