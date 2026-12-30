@@ -71,7 +71,7 @@
     "jose": "6.3.1",
     "tsup": "8.5.1",
     "typescript": "5.9.3",
-    "vitest": "4.0.8"
+    "vitest": "4.1.12"
   },
   "domainSweep": {
     "allow": [
