@@ -131,7 +131,7 @@
     "jsdom": "^27",
     "react": "^19",
     "react-dom": "^19",
-    "tsup": "8.5.1",
+    "tsup": "9.0.0",
     "typescript": "5.9.3",
     "viem": "^2.40.0",
     "vitest": "4.0.8"
