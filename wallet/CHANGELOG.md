@@ -7,6 +7,8 @@
 - Test networks are opt-in: `import { solanaTestnets } from '@oriden/wallet/testnets'`, then
   `createOridenWallet({ appName, testnets: solanaTestnets })` adds Solana devnet.
 - The wallet's name in every message is Oriden Wallet.
+- The provider inside is the hosted Wallet SDK 1.6.0 (https://oriden.xyz/wallet-sdk/v1.6.0.js), the same as in 0.4.1. The npm number counts
+  this package, not the hosted file.
 
 ## 0.4.2 - 2026-12-20
 

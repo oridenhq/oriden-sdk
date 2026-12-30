@@ -19,7 +19,7 @@ npm i @oriden/sdk
 import { oidc } from '@oriden/sdk'
 
 const cfg = {
-  issuer: process.env.ORIDEN_ISSUER,
+  issuer: 'https://oriden.xyz/',
   clientId: 'your-client-id',
   redirectUri: 'https://yourapp.example/callback',
   scopes: ['openid', 'profile', 'email'],
