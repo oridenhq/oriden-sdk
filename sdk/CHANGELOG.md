@@ -1,12 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 - 2026-12-29
 
 - `guardianInstall`, `guardianConfirm`, `recoveryStart`, `recoveryVerify` and `recoveryRequest` are deprecated: account recovery
   is closed, the server answers 403 `recovery_closed` to every version of this package.
-
-## 0.5.1 - 2026-12-25
-
 - `new Oriden()` works with no options: the client calls https://oriden.xyz (exported as `ORIDEN_BASE_URL`). Before,
   a missing `baseUrl` threw "Cannot read properties of undefined (reading 'replace')". A given `baseUrl` is used as before;
   one that is not a string is refused with a plain message.
